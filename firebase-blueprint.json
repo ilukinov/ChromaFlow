@@ -1,0 +1,87 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "User settings and profile information",
+      "type": "object",
+      "properties": {
+        "settings": {
+          "type": "object",
+          "properties": {
+            "userName": { "type": "string" },
+            "userPicture": { "type": "string" },
+            "showProfileInActive": { "type": "boolean" },
+            "showTabsInActive": { "type": "boolean" },
+            "showBellInActive": { "type": "boolean" }
+          }
+        },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "updatedAt": { "type": "number" }
+      }
+    },
+    "Activity": {
+      "title": "Activity",
+      "description": "A type of activity that can be tracked",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "type": { "type": "string" },
+        "color": { "type": "string" },
+        "icon": { "type": "string" },
+        "description": { "type": "string" }
+      },
+      "required": ["id", "name", "type", "color", "icon"]
+    },
+    "HistoryItem": {
+      "title": "History Item",
+      "description": "A completed task entry",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "activityId": { "type": "string" },
+        "startTime": { "type": "number", "description": "Timestamp in milliseconds" },
+        "endTime": { "type": "number", "description": "Timestamp in milliseconds" },
+        "note": { "type": "string" },
+        "timezone": { "type": "string", "description": "IANA timezone string" }
+      },
+      "required": ["id", "activityId", "startTime"]
+    },
+    "PlannedTask": {
+      "title": "Planned Task",
+      "description": "A task planned for the day",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "activityId": { "type": "string" },
+        "name": { "type": "string" },
+        "startTime": { "type": "number", "description": "Timestamp in milliseconds" },
+        "endTime": { "type": "number", "description": "Timestamp in milliseconds" },
+        "date": { "type": "string", "description": "YYYY-MM-DD format" },
+        "note": { "type": "string" },
+        "timezone": { "type": "string", "description": "IANA timezone string" }
+      },
+      "required": ["id", "activityId", "name", "startTime", "endTime", "date"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profile and settings"
+    },
+    "/users/{userId}/activities/{activityId}": {
+      "schema": "Activity",
+      "description": "Custom activity types for the user"
+    },
+    "/users/{userId}/history/{historyId}": {
+      "schema": "HistoryItem",
+      "description": "User's task history"
+    },
+    "/users/{userId}/plannedTasks/{taskId}": {
+      "schema": "PlannedTask",
+      "description": "User's planned tasks"
+    }
+  }
+}

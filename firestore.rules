@@ -1,0 +1,154 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: /users/{userId}
+    // Document ID: userId (UID)
+    // Fields:
+    //   - settings: map (required) - App settings
+    //   - email: string (optional) - User's email
+    //   - displayName: string (optional) - User's display name
+    //   - photoURL: string (optional) - User's profile picture URL
+    //   - updatedAt: number (optional) - Last update timestamp
+    //   - currentEntry: map (optional) - Current active task
+    //
+    // Collection: /users/{userId}/activities/{activityId}
+    // Document ID: activityId (string)
+    // Fields:
+    //   - id: string (required) - Activity ID
+    //   - name: string (required) - Activity name
+    //   - type: string (required) - Activity type
+    //   - color: string (required) - Tailwind color class
+    //   - icon: string (required) - Lucide icon name
+    //   - description: string (optional)
+    //
+    // Collection: /users/{userId}/history/{historyId}
+    // Document ID: historyId (string)
+    // Fields:
+    //   - id: string (required)
+    //   - activityId: string (required)
+    //   - startTime: number (required) - Timestamp ms
+    //   - endTime: number (optional) - Timestamp ms
+    //   - note: string (optional)
+    //
+    // Collection: /users/{userId}/plannedTasks/{taskId}
+    // Document ID: taskId (string)
+    // Fields:
+    //   - id: string (required)
+    //   - activityId: string (required)
+    //   - name: string (required)
+    //   - startTime: string (required) - "HH:MM"
+    //   - endTime: string (required) - "HH:MM"
+    //   - date: string (required) - "YYYY-MM-DD"
+    //   - note: string (optional)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "cka3yc@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidUrl(url) {
+      return url is string && (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUserProfile(data) {
+      return (!('settings' in data) || data.settings is map) &&
+             (!('email' in data) || data.email is string) &&
+             (!('displayName' in data) || data.displayName is string) &&
+             (!('photoURL' in data) || (data.photoURL == null || isValidUrl(data.photoURL))) &&
+             (!('updatedAt' in data) || data.updatedAt is number) &&
+             (!('currentEntry' in data) || (data.currentEntry == null || data.currentEntry is map));
+    }
+
+    function isValidActivity(data) {
+      return hasRequiredFields(['id', 'name', 'type', 'color', 'icon']) &&
+             data.id is string && data.name is string && data.type is string && 
+             data.color is string && data.icon is string &&
+             data.name.size() > 0 && data.name.size() < 50;
+    }
+
+    function isValidHistoryEntry(data) {
+      return hasRequiredFields(['id', 'activityId', 'startTime']) &&
+             data.id is string && data.activityId is string &&
+             data.startTime is number &&
+             (!('endTime' in data) || data.endTime is number) &&
+             (!('note' in data) || data.note is string) &&
+             (!('timezone' in data) || data.timezone is string);
+    }
+
+    function isValidPlannedTask(data) {
+      return hasRequiredFields(['id', 'activityId', 'name', 'startTime', 'endTime', 'date']) &&
+             data.id is string && data.activityId is string && data.name is string &&
+             data.startTime is number && data.endTime is number && data.date is string &&
+             (!('note' in data) || data.note is string) &&
+             (!('timezone' in data) || data.timezone is string);
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && isValidUserProfile(request.resource.data);
+      allow update: if isOwner(userId) && isValidUserProfile(request.resource.data);
+      allow delete: if isAdmin();
+
+      match /activities/{activityId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId) && isValidActivity(request.resource.data);
+        allow update: if isOwner(userId) && isValidActivity(request.resource.data);
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+
+      match /history/{historyId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId) && isValidHistoryEntry(request.resource.data);
+        allow update: if isOwner(userId) && isValidHistoryEntry(request.resource.data);
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+
+      match /plannedTasks/{taskId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId) && isValidPlannedTask(request.resource.data);
+        allow update: if isOwner(userId) && isValidPlannedTask(request.resource.data);
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+    }
+
+    // Default deny
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}
