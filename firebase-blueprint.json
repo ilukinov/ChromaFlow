@@ -64,6 +64,18 @@
         "timezone": { "type": "string", "description": "IANA timezone string" }
       },
       "required": ["id", "activityId", "name", "startTime", "endTime", "date"]
+    },
+    "Note": {
+      "title": "Note",
+      "description": "A note attached to a TimeEntry or PlannedTask",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "linkedId": { "type": "string" },
+        "text": { "type": "string" },
+        "timestamp": { "type": "number", "description": "Timestamp in milliseconds" }
+      },
+      "required": ["id", "linkedId", "text", "timestamp"]
     }
   },
   "firestore": {
@@ -82,6 +94,10 @@
     "/users/{userId}/plannedTasks/{taskId}": {
       "schema": "PlannedTask",
       "description": "User's planned tasks"
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": "Note",
+      "description": "User's notes"
     }
   }
 }

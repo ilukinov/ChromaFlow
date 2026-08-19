@@ -45,6 +45,14 @@ service cloud.firestore {
     //   - date: string (required) - "YYYY-MM-DD"
     //   - note: string (optional)
     //
+    // Collection: /users/{userId}/notes/{noteId}
+    // Document ID: noteId (string)
+    // Fields:
+    //   - id: string (required)
+    //   - linkedId: string (required) - ID of the TimeEntry or PlannedTask
+    //   - text: string (required)
+    //   - timestamp: number (required) - Timestamp ms
+    //
     // ===============================================================
 
     // ===============================================================
@@ -114,6 +122,12 @@ service cloud.firestore {
              (!('timezone' in data) || data.timezone is string);
     }
 
+    function isValidNote(data) {
+      return hasRequiredFields(['id', 'linkedId', 'text', 'timestamp']) &&
+             data.id is string && data.linkedId is string &&
+             data.text is string && data.timestamp is number;
+    }
+
     // ===============================================================
     // Rules
     // ===============================================================
@@ -142,6 +156,13 @@ service cloud.firestore {
         allow read: if isOwner(userId) || isAdmin();
         allow create: if isOwner(userId) && isValidPlannedTask(request.resource.data);
         allow update: if isOwner(userId) && isValidPlannedTask(request.resource.data);
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+
+      match /notes/{noteId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId) && isValidNote(request.resource.data);
+        allow update: if isOwner(userId) && isValidNote(request.resource.data);
         allow delete: if isOwner(userId) || isAdmin();
       }
     }
